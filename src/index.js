@@ -22,9 +22,8 @@ export function getUserFromToken(authHeader) {
 }
 dotenv.config();
 const app = express();
-console.log(process.env);
-const mongoURI = process.env.MONGODB_URI;
-mongoose.connect(process.env.MONGODB_URI).then(() => console.log("Connected to MongoDB Server"))
+const mongoURI = process.env.MONGODB_URI ?? "";
+mongoose.connect(mongoURI).then(() => console.log("Connected to MongoDB Server"))
     .catch((err) => console.log(err));
 const applicationsData = [];
 const salaryType = new GraphQLObjectType({
