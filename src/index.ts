@@ -184,8 +184,21 @@ const jobSchema = new mongoose.Schema(
   }
 );
 
-const Job = mongoose.model("Job", jobSchema);
+const userSchema = new mongoose.Schema({
+  email:{
+    type:String,
+    required: true,
+    unique:true,
+  },
+  password:{
+    type:String,
+    required:true,
+    unique:true
+  }
+})
 
+const Job = mongoose.model("Job", jobSchema);
+const User = mongoose.model("User", userSchema);
 
 const RootQuery = new GraphQLObjectType({
   name: "RootQueryType",
@@ -289,8 +302,34 @@ const schema = new GraphQLSchema({
 })
 
 app.use(cors())
+app.use(express.json());
 
 app.use("/graphql", graphqlHTTP((req)=>({schema:schema, graphiql:{headerEditorEnabled:true},  context:{user:getUserFromToken(req.headers.authorization)}})));
+app.post("/login", async(req,res)=>{
+  try{
+    const {email,password}= req.body;
+    let user = await User.findOne({email});
+    if(!user){
+      user = await User.create({
+        email,
+        password
+      })
+      return res.status(201).json({
+      id:user._id,
+      email:user.email
+    })
+    }
+    res.status(200).json({
+      id:user._id,
+      email:user.email
+    })
+  }
+  catch(error){
+    res.status(500).json({
+      message:(error instanceof Error) ? error.message: 'Internal Server Error',
+    })
+  }
+})
 
 app.listen(4000, ()=>{
     console.log("Server Running")
