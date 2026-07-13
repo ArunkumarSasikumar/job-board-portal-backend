@@ -305,21 +305,49 @@ app.use(cors())
 app.use(express.json());
 
 app.use("/graphql", graphqlHTTP((req)=>({schema:schema, graphiql:{headerEditorEnabled:true},  context:{user:getUserFromToken(req.headers.authorization)}})));
+app.post("/signup", async (req, res) => {
+  try {
+
+    const { email, password } = req.body;
+
+    const existingUser = await User.findOne({email});
+
+    if(existingUser){
+      return res.status(400).json({
+        message:"User Already Exists"
+      })
+    }
+
+    const user = await User.create({
+      email,
+      password,
+    });
+    return res.status(201).json(user);
+  } catch (error) {
+    console.error("SIGNUP ERROR:", error);
+    return res.status(500).json({
+      message:
+        error instanceof Error
+          ? error.message
+          : "Internal Server Error",
+    });
+  }
+});
 app.post("/login", async(req,res)=>{
   try{
     const {email,password}= req.body;
     let user = await User.findOne({email});
     if(!user){
-      user = await User.create({
-        email,
-        password
-      })
-      return res.status(201).json({
-      id:user._id,
-      email:user.email
+      return res.status(400).json({
+      message:"User Not Found"
     })
     }
-    res.status(200).json({
+    if(user.password!==password){
+      return res.status(400).json({
+        message:"Invalid Password"
+      })
+    }
+    return res.status(200).json({
       id:user._id,
       email:user.email
     })
